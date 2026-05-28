@@ -38,7 +38,9 @@
     <metric_post_processor class="com.android.tradefed.postprocessor.PerfettoGenericPostProcessor" />
     <metric_post_processor class="android.boottime.postprocessor.LogcatPostProcessor">
         <option name="file-regex" value=".*Successive_reboots_logcat.*"/>
-        <option name="starting-phase-signal" value="init first stage started!"/>
+        <option name="starting-phase-signal" value="Linux version"/>
+        <option name="boot-time-pattern" key="kernel started" value="Linux version"/>
+        <option name="boot-time-pattern" key="HAR process started" value="started service 'harry'"/>
         <option name="boot-time-pattern" key="vm_boot_completed" value="VIRTUAL_DEVICE_BOOT_COMPLETED"/>
         <option name="boot-time-pattern" key="HAR app boot up time" value="harry-app:"/>
         <option name="boot-time-pattern" key="First frame of HAR splash screen after HAR app boot up" value="harry-app.*frame"/>
