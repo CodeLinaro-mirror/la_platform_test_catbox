@@ -118,4 +118,152 @@ if [ "$HOST" == "Darwin" ]; then
     java_tmp_dir_opt="-Djava.io.tmpdir=${local_tmp_dir}"
 fi
 
-java $RDBG_FLAG -cp ${JAR_PATH} -DCATBOX_ROOT=${CATBOX_ROOT} ${java_tmp_dir_opt} com.android.compatibility.common.tradefed.command.CompatibilityConsole "$@"
+# --- SCREEN RECORDING LOGIC START ---
+RECORD_SCREEN=false
+FILTERED_ARGS=()
+AUTO_SERIAL=""
+PHONE_SERIAL=""
+MOBLY_TEST_NAME=""
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --record-screen)
+            RECORD_SCREEN=true
+            shift
+            ;;
+        --{auto}serial | --serial)
+            AUTO_SERIAL="$2"
+            FILTERED_ARGS+=("$1" "$2")
+            shift 2
+            ;;
+        --{phone}serial)
+            PHONE_SERIAL="$2"
+            FILTERED_ARGS+=("$1" "$2")
+            shift 2
+            ;;
+        --mobly-host:mobly-par-file-name)
+            MOBLY_TEST_NAME="$2"
+            FILTERED_ARGS+=("$1" "$2")
+            shift 2
+            ;;
+        *)
+            FILTERED_ARGS+=("$1")
+            shift
+            ;;
+    esac
+done
+
+DEVICES=()
+[[ -n "$AUTO_SERIAL" ]] && DEVICES+=("auto:$AUTO_SERIAL")
+[[ -n "$PHONE_SERIAL" ]] && DEVICES+=("mobile:$PHONE_SERIAL")
+
+if [ "$RECORD_SCREEN" = true ] && [ ${#DEVICES[@]} -eq 0 ]; then
+    DETECTED_SERIAL=$(adb devices | grep -v "List" | awk '{print $1}' | head -n 1)
+
+    if [ -n "$DETECTED_SERIAL" ]; then
+        echo ">>> No serial provided. Automatically detected device: $DETECTED_SERIAL"
+        DEVICES+=("default:$DETECTED_SERIAL")
+    else
+        echo ">>> Error: No devices detected by ADB. Recording cannot start."
+        RECORD_SCREEN=false
+    fi
+fi
+
+if [[ -n "$MOBLY_TEST_NAME" ]]; then
+    TEST_NAME="$MOBLY_TEST_NAME"
+else
+    TEST_NAME="${FILTERED_ARGS[2]}"
+fi
+[[ -z "$TEST_NAME" || "$TEST_NAME" == -* ]] && TEST_NAME="unknown_test"
+
+TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+ADDITIONAL_ARGS=""
+
+if [ "$RECORD_SCREEN" = true ]; then
+    for entry in "${DEVICES[@]}"; do
+        TYPE="${entry%%:*}"
+        SERIAL="${entry#*:}"
+
+        ADB_CMD="adb -s $SERIAL"
+
+        if [ ${#DEVICES[@]} -eq 1 ]; then
+            VIDEO_FILENAME="${TEST_NAME}_${TIMESTAMP}.mp4"
+        else
+            VIDEO_FILENAME="${TEST_NAME}_${TIMESTAMP}_${TYPE}.mp4"
+        fi
+
+        CURRENT_USER=$($ADB_CMD shell whoami | tr -d '\r')
+        if [ "$CURRENT_USER" != "root" ]; then
+            echo ">>> Device ($SERIAL) is currently '$CURRENT_USER'. Switching to root..."
+            $ADB_CMD root
+            $ADB_CMD wait-for-device
+        else
+            echo ">>> Device ($SERIAL) is already root. Proceeding..."
+        fi
+
+        echo ">>> Preparing device ($SERIAL) directory: /data/local/tmp/run_listeners/videos"
+        $ADB_CMD shell "mkdir -p /data/local/tmp/run_listeners/videos && chmod 777 /data/local/tmp/run_listeners/videos"
+
+        echo ">>> Starting Manual Shell Recording for: $TEST_NAME"
+        $ADB_CMD shell "nohup screenrecord --size 1280x720 --bit-rate 2000000 --time-limit 1200 /data/local/tmp/run_listeners/videos/$VIDEO_FILENAME > /dev/null 2>&1 &"
+    done
+    sleep 5
+fi
+# --- SCREEN RECORDING LOGIC END ---
+
+# Execute CATBox Tradefed
+java $RDBG_FLAG \
+     -Djdk.xml.enableExtensionFunctions=true \
+     -cp ${JAR_PATH} \
+     -DCATBOX_ROOT=${CATBOX_ROOT} \
+     ${java_tmp_dir_opt} \
+     com.android.compatibility.common.tradefed.command.CompatibilityConsole \
+     "${FILTERED_ARGS[@]}" $ADDITIONAL_ARGS
+
+# --- TEARDOWN LOGIC ---
+if [ "$RECORD_SCREEN" = true ]; then
+    RESULTS_DIR=$(ls -td ${CATBOX_ROOT}/android-catbox/results/*/ 2>/dev/null | head -1)
+    [[ -z "$RESULTS_DIR" ]] && RESULTS_DIR="."
+
+    for entry in "${DEVICES[@]}"; do
+        TYPE="${entry%%:*}"
+        SERIAL="${entry#*:}"
+        ADB_CMD="adb -s $SERIAL"
+
+        if [ ${#DEVICES[@]} -eq 1 ]; then
+            VIDEO_FILENAME="${TEST_NAME}_${TIMESTAMP}.mp4"
+        else
+            VIDEO_FILENAME="${TEST_NAME}_${TIMESTAMP}_${TYPE}.mp4"
+        fi
+
+        echo ">>> [DEVICE: $SERIAL] Finalizing recording: $VIDEO_FILENAME"
+
+        SR_PID=$($ADB_CMD shell "pgrep screenrecord" | tr -d '\r')
+        if [ -n "$SR_PID" ]; then
+            $ADB_CMD shell "kill -2 $SR_PID"
+
+            MAX_WAIT=15
+            WAIT_COUNT=0
+            while $ADB_CMD shell "pgrep screenrecord" > /dev/null 2>&1 && [ $WAIT_COUNT -lt $MAX_WAIT ]; do
+                sleep 1
+                ((WAIT_COUNT++))
+            done
+        else
+            echo ">>> [DEVICE: $SERIAL] screenrecord process already stopped (Test might have exceeded device time limit)."
+        fi
+
+        FILE_CHECK=$($ADB_CMD shell "ls /data/local/tmp/run_listeners/videos/$VIDEO_FILENAME 2>/dev/null" | tr -d '\r')
+
+        if [[ "$FILE_CHECK" == *"$VIDEO_FILENAME"* ]]; then
+            echo ">>> [DEVICE: $SERIAL] Successfully pulling finalized video to: $RESULTS_DIR"
+            if $ADB_CMD pull "/data/local/tmp/run_listeners/videos/$VIDEO_FILENAME" "$RESULTS_DIR"; then
+                 $ADB_CMD shell "rm /data/local/tmp/run_listeners/videos/$VIDEO_FILENAME"
+                 echo ">>> [DEVICE: $SERIAL] Cleanup complete."
+            else
+                 echo ">>> [DEVICE: $SERIAL] Error: Failed to pull video from device."
+            fi
+        else
+            echo ">>> [DEVICE: $SERIAL] Error: Video file not found on device storage. Check /data/local/tmp/run_listeners/videos/"
+        fi
+    done
+fi
