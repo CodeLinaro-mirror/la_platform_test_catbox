@@ -1,6 +1,7 @@
 # Copyright 2025 Google LLC
 
 # Owners for Display Safety Tests
+include platform/packages/services/display_safety:main:/OWNERS
 schinchalkar@google.com
 rishus@google.com
 
