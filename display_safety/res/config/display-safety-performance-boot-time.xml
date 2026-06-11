@@ -9,6 +9,10 @@
     <!-- Test Tag -->
     <option name="test-tag" value="display-safety-har-catbox-performance-boot-time" />
 
+    <target_preparer class="com.android.tradefed.targetprep.RunCommandTargetPreparer">
+        <option name="run-command" value="setprop persist.log.tag D" />
+    </target_preparer>
+
     <target_preparer
         class="com.android.compatibility.common.tradefed.targetprep.ReportLogCollector">
         <option name="src-dir" value="/sdcard/report-log-files/"/>
