@@ -249,7 +249,7 @@ if [ "$RECORD_SCREEN" = true ]; then
                 ((WAIT_COUNT++))
             done
         else
-            echo ">>> [DEVICE: $SERIAL] screenrecord process already stopped (Test might have exceeded device time limit)."
+            echo ">>> [DEVICE: $SERIAL] screenrecord process already stopped (Possibly finalized by Mobly/Tradefed cleanup)."
         fi
 
         FILE_CHECK=$($ADB_CMD shell "ls /data/local/tmp/run_listeners/videos/$VIDEO_FILENAME 2>/dev/null" | tr -d '\r')
