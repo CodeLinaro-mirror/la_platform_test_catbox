@@ -10,7 +10,7 @@
     <option name="test-tag" value="display-safety-har-catbox-performance-boot-time" />
 
     <target_preparer class="com.android.tradefed.targetprep.RunCommandTargetPreparer">
-        <option name="run-command" value="setprop persist.log.tag D" />
+        <option name="run-command" value="setprop persist.log.tag.harry-app D" />
     </target_preparer>
 
     <target_preparer
@@ -28,6 +28,7 @@
     <option name="compatibility:test-arg" value="com.android.tradefed.testtype.HostTest:set-option:boot-delay:20000" />
     <option name="compatibility:test-arg" value="com.android.tradefed.testtype.HostTest:set-option:boot-count:10" />
     <option name="compatibility:test-arg" value="com.android.tradefed.testtype.HostTest:set-option:after-boot-delay:15000" />
+    <option name="compatibility:test-arg" value="com.android.tradefed.testtype.HostTest:set-option:dump-dmesg-immediate:false" />
 
     <!-- Metrics Collectors -->
     <metrics_collector class="com.android.tradefed.device.metric.AtraceCollector"/>
@@ -40,17 +41,19 @@
         <option name="aggregate-similar-tests" value="true" />
     </metric_post_processor>
     <metric_post_processor class="com.android.tradefed.postprocessor.PerfettoGenericPostProcessor" />
+    <metric_post_processor class="android.boottime.postprocessor.DmesgPostProcessor">
+        <option name="file-regex" value=".*Successive_reboots_dmesg.*"/>
+    </metric_post_processor>
     <metric_post_processor class="android.boottime.postprocessor.LogcatPostProcessor">
         <option name="file-regex" value=".*Successive_reboots_logcat.*"/>
-        <option name="starting-phase-signal" value="VIRTUAL_DEVICE_BOOT_COMPLETED"/>
-        <option name="boot-time-pattern" key="kernel started" value="Linux version"/>
+        <option name="starting-phase-signal" value="Linux version"/>
         <option name="boot-time-pattern" key="HAR process started" value="started service 'harry'"/>
         <option name="boot-time-pattern" key="vm_boot_completed" value="VIRTUAL_DEVICE_BOOT_COMPLETED"/>
         <option name="boot-time-pattern" key="HAR app boot up time" value="harry-app:"/>
-        <option name="boot-time-pattern" key="First frame of HAR splash screen after HAR app boot up" value="harry-app.*First frame was rendered"/>
-    </metric_post_processor>
-    <metric_post_processor class="android.boottime.postprocessor.DmesgPostProcessor">
-        <option name="file-regex" value=".*Successive_reboots_dmesg.*"/>
+        <option name="boot-time-pattern" key="First frame - SPLASH doc - MAIN display" value="startup-first-frame-dcf_splash-display_main"/>
+        <option name="boot-time-pattern" key="First frame - SPLASH doc - CLUSTER display" value="startup-first-frame-dcf_splash-display_cluster"/>
+        <option name="boot-time-pattern" key="First frame - MAIN doc - MAIN display" value="startup-first-frame-dcf_main-display_main"/>
+        <option name="boot-time-pattern" key="First frame - MAIN doc - CLUSTER display" value="startup-first-frame-dcf_main-display_cluster"/>
     </metric_post_processor>
 
     <!-- Result Reporter -->
