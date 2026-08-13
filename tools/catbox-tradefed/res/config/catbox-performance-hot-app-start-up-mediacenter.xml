@@ -54,4 +54,7 @@
   <option name="report-test-name-mapping" key="android.platform.test.scenario.mediacenter.OpenAppMicrobenchmark#testOpen" value="mediacenter_app_start_up" />
   <option name="report-all-metrics" value="false" />
   <option name="report-metric-key-mapping" key="hot_startup_com.android.car.media-median" value="hot_start_up" />
+
+  <!-- mediacenter app reports warm start up on some reference devices -->
+  <option name="report-metric-key-mapping" key="warm_startup_com.android.car.media-median" value="hot_start_up" />
 </configuration>
