@@ -1,0 +1,80 @@
+# Copyright (C) 2026 The Android Open Source Project
+#
+# Optimized Perfetto Trace Config for Longevity & Endurance Tests (14+ hours)
+# Configured for low continuous CPU/memory overhead with periodic disk flushing:
+# 1. Periodic buffer flushing (every 60s) to support multi-hour runs without memory exhaustion.
+# 2. Tracks memory (rss, ion, dmabuf, oom_score), CPU utilization, and LMK events.
+
+write_into_file: true
+file_write_period_ms: 60000
+flush_period_ms: 60000
+
+buffers {
+  size_kb: 16384
+  fill_policy: RING_BUFFER
+}
+
+buffers {
+  size_kb: 8192
+  fill_policy: RING_BUFFER
+}
+
+data_sources {
+  config {
+    name: "linux.process_stats"
+    target_buffer: 1
+    process_stats_config {
+      proc_stats_poll_ms: 30000
+    }
+  }
+}
+
+data_sources {
+  config {
+    name: "linux.system_info"
+    target_buffer: 1
+  }
+}
+
+data_sources {
+  config {
+    name: "linux.ftrace"
+    target_buffer: 0
+    ftrace_config {
+      buffer_size_kb: 8192
+      drain_period_ms: 1000
+      compact_sched {
+        enabled: true
+      }
+      throttle_rss_stat: true
+
+      # Process tracking
+      ftrace_events: "task/task_newtask"
+      ftrace_events: "task/task_rename"
+      ftrace_events: "sched/sched_process_exit"
+      ftrace_events: "sched/sched_process_free"
+
+      # Scheduling
+      ftrace_events: "sched/sched_switch"
+      ftrace_events: "sched/sched_wakeup"
+
+      # Memory & OOM
+      ftrace_events: "kmem/rss_stat"
+      ftrace_events: "ion/ion_stat"
+      ftrace_events: "dmabuf/dmabuf_alloc"
+      ftrace_events: "dmabuf/dmabuf_free"
+      ftrace_events: "oom/oom_score_adj_update"
+      ftrace_events: "lowmemorykiller/lowmemory_kill"
+
+      # Essential Atrace
+      atrace_categories: "am"
+      atrace_categories: "dalvik"
+      atrace_categories: "binder_driver"
+      atrace_categories: "power"
+
+      atrace_apps: "android.platform.test.scenario"
+      atrace_apps: "lmkd"
+    }
+  }
+}
+

@@ -31,6 +31,9 @@
     <option name="test-tag-suffix" value="performance"/>
 
     <!-- Performance Specific Target Preparers -->
+    <target_preparer class="com.android.tradefed.targetprep.PushFilePreparer">
+        <option name="push-file" key="trace_config_detailed.textproto" value="/data/misc/perfetto-traces/trace_config.textproto" />
+    </target_preparer>
     <target_preparer class="com.android.tradefed.targetprep.PerfettoPreparer"/>
     <target_preparer class="com.android.tradefed.targetprep.TimeWaster"/>
     <target_preparer
@@ -47,6 +50,10 @@
         <option name="urls" value="https://youtu.be/u-ENQiXgukU?si=5fIAOwTyaOqrvPKL, https://youtu.be/RwK5pQtoVjM?si=WqcMnNSsSp1vb4B5, https://youtu.be/mvO-asCo7Lc?si=JvR29xCT7ojp-5Fa, https://youtu.be/xSqxgBuN4ac?si=X3UN-LKqCxUkOTcG, https://youtu.be/0FMABOJLSc8?si=QaE8A-ROdnG9VFxV, https://youtu.be/s3Hw38ZQNV8?si=9AZ1cemryKP0Vj9V, https://youtu.be/t52zSXKU7hI?si=Oxm_N6AODLiOoFWZ, https://youtu.be/MkENuSOqEVs?si=zZvHclx9vrcoX44A, https://youtu.be/nz7UGgr5epQ?si=iju4khZux35BS-_7, https://youtu.be/7zLACY4cBr0?si=IOxqbFU3_egY6zxY"/>
         <option name="install-apk" value="false"/>
     </target_preparer>
+
+    <option name="compatibility:test-arg" value="com.android.tradefed.testtype.AndroidJUnitTest:instrumentation-arg:perfetto_config_text_proto:=true" />
+    <option name="compatibility:test-arg" value="com.android.tradefed.testtype.AndroidJUnitTest:instrumentation-arg:perfetto_config_file:=trace_config.textproto" />
+    <option name="compatibility:test-arg" value="com.android.tradefed.testtype.AndroidJUnitTest:instrumentation-arg:test_output_root:=/data/misc/perfetto-traces" />
 
     <!-- Enable perfetto host side metric collector -->
     <metrics_collector class="com.android.tradefed.device.metric.PerfettoPullerMetricCollector">
