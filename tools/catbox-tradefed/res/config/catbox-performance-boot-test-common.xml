@@ -14,7 +14,9 @@
      limitations under the License.
 -->
 <configuration description="CATBOX BootTime Target Preparer Configuration">
-  <target_preparer class="com.android.tradefed.targetprep.PushFilePreparer" />
+  <target_preparer class="com.android.tradefed.targetprep.PushFilePreparer">
+    <option name="push-file" key="config/trace_config_boot.textproto" value="/data/misc/perfetto-traces/trace_config.textproto" />
+  </target_preparer>
     <!-- Needed to set perfetto trace property before fastboot commands -->
     <target_preparer class="com.android.tradefed.targetprep.RunCommandTargetPreparer" />
     <target_preparer class="com.android.tradefed.targetprep.FastbootCommandPreparer" />
