@@ -33,12 +33,7 @@
 
     <!-- Listeners -->
     <option name="compatibility:module-arg"
-            value="AndroidAutomotiveLongevityTests:instrumentation-arg:listener:=android.device.collectors.CrashListener,android.device.collectors.CpuUsageListener,android.device.collectors.FreeMemListener,android.device.collectors.DumpsysMeminfoListener,android.device.collectors.PerfettoListener"/>
-
-    <!-- Perfetto -->
-    <target_preparer class="com.android.tradefed.targetprep.PushFilePreparer">
-        <option name="push-file" key="config/trace_config_longevity.textproto" value="/data/misc/perfetto-traces/trace_config.textproto" />
-    </target_preparer>
+            value="AndroidAutomotiveLongevityTests:instrumentation-arg:listener:=android.device.collectors.CrashListener,android.device.collectors.CpuUsageListener,android.device.collectors.FreeMemListener,android.device.collectors.DumpsysMeminfoListener"/>
 
     <!-- Metrics collectors -->
     <metrics_collector class="com.android.tradefed.device.metric.FilePullerLogCollector"/>
